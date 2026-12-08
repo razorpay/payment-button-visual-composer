@@ -21,11 +21,41 @@ class RZP_Button_Action_Visual_Composer
     **/
     function process()
     {
-        $btn_id = sanitize_text_field($_POST['btn_id']);
-        $action = sanitize_text_field($_POST['btn_action']);
-        $paged = sanitize_text_field($_POST['paged']);
-        $type = sanitize_text_field($_POST['type']);
-        $page_url = admin_url('admin.php?page=rzp_button_view_visual_composer&btn=' . $btn_id . '&type=' . $type . '&paged=' . $paged);
+        // admin_post_* runs for any logged-in user and any cross-site form post,
+        // so check both the capability and the nonce before touching the
+        // merchant's buttons with the stored API keys.
+        if (! current_user_can('manage_options'))
+        {
+            wp_die(esc_html__('You do not have permission to change Razorpay buttons.'), '', array('response' => 403));
+        }
+
+        check_admin_referer('rzp_btn_visual_composer_action', 'rzp_btn_nonce');
+
+        $btn_id = isset($_POST['btn_id']) ? sanitize_text_field(wp_unslash($_POST['btn_id'])) : '';
+        $action = isset($_POST['btn_action']) ? sanitize_text_field(wp_unslash($_POST['btn_action'])) : '';
+        $paged = isset($_POST['paged']) ? max(1, absint($_POST['paged'])) : 1;
+        $type = isset($_POST['type']) ? sanitize_text_field(wp_unslash($_POST['type'])) : '';
+
+        // $action is used as a method name on the SDK object; only allow the two button actions.
+        if ($btn_id === '' or ! in_array($action, array('activate', 'deactivate'), true))
+        {
+            wp_die(esc_html__('Invalid button action.'), '', array('response' => 400));
+        }
+
+        if (! in_array($type, array('payment', 'subscription'), true))
+        {
+            $type = '';
+        }
+
+        $page_url = add_query_arg(
+            array(
+                'page'  => 'rzp_button_view_visual_composer',
+                'btn'   => rawurlencode($btn_id),
+                'type'  => $type,
+                'paged' => $paged,
+            ),
+            admin_url('admin.php')
+        );
 
         try
         {

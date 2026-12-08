@@ -95,6 +95,7 @@ Connect your WordPress website with your Razorpay account and you're all ready t
 = 1.0.4 =
 * Security: escape admin list-view, row-action and button-view links and values to fix a reflected XSS in WP-Admin.
 * Security: mask the Key Secret field on the settings page.
+* Security: require a nonce and the manage_options capability for the button activate/deactivate action, and allow only those two actions.
 
 = 1.0.3 =
 * Updated SDK to 2.9.0
