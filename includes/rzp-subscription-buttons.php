@@ -87,20 +87,22 @@ class RZP_Subscription_Buttons_Visual_Composer extends WP_List_Table
 
         $views = array();
 
+        // Build view links from a fixed admin URL, never from the request URI:
+        // add_query_arg() without a URL reflects REQUEST_URI and does not
+        // encode parameter names (ISS-3965164).
+        $base_url = admin_url('admin.php?page=razorpay_subscription_button_visual_composer');
+
         //All Buttons
         $class = ($current === 'all' ? ' class="current"' :'');
-        $all_url = remove_query_arg('status');
-        $views['all'] = "<a href='{$all_url }' {$class} >All</a>";
+        $views['all'] = '<a href="' . esc_url($base_url) . '"' . $class . '>All</a>';
 
         //Active buttons
-        $foo_url = add_query_arg('status','active');
         $class = ($current === 'active' ? ' class="current"' :'');
-        $views['status'] = "<a href='{$foo_url}' {$class} >Enabled</a>";
+        $views['status'] = '<a href="' . esc_url(add_query_arg('status', 'active', $base_url)) . '"' . $class . '>Enabled</a>';
 
         //Inactive buttons
-        $bar_url = add_query_arg('status','inactive');
         $class = ($current === 'inactive' ? ' class="current"' :'');
-        $views['disabled'] = "<a href='{$bar_url}' {$class} >Disabled</a>";
+        $views['disabled'] = '<a href="' . esc_url(add_query_arg('status', 'inactive', $base_url)) . '"' . $class . '>Disabled</a>';
 
         return $views;
     }
@@ -143,12 +145,20 @@ class RZP_Subscription_Buttons_Visual_Composer extends WP_List_Table
      */
     function column_title($item) 
     {
-        $paged = isset($_REQUEST['paged']) ? $_REQUEST['paged']:1;
+        $view_url = add_query_arg(
+            array(
+                'page'  => 'rzp_button_view_visual_composer',
+                'btn'   => rawurlencode($item['id']),
+                'type'  => 'subscription',
+                'paged' => $this->get_pagenum(),
+            ),
+            admin_url('admin.php')
+        );
         $actions = array(
-            'view'      => sprintf('<a href="?page=%s&btn=%s&type=%s&paged=%s">View</a>','rzp_button_view_visual_composer', $item['id'],'subscription',$paged),
+            'view'      => '<a href="' . esc_url($view_url) . '">View</a>',
         );
 
-        return sprintf('%1$s %2$s', $item['title'], $this->row_actions($actions, $always_visible = true));
+        return sprintf('%1$s %2$s', esc_html($item['title']), $this->row_actions($actions, $always_visible = true));
     }
 
     /**

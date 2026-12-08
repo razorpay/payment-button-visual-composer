@@ -66,7 +66,7 @@ class RZP_Payment_Button_Visual_Composer_Templates
     **/
     function displayKeyID()
     {
-        $default = get_option('key_id_field');
+        $default = esc_attr(get_option('key_id_field'));
 
         $keyID = <<<EOT
 <input type="text" name="key_id_field" id="key_id" size="35" value="{$default}" /><br>
@@ -94,10 +94,10 @@ EOT;
     **/
     function displayKeySecret()
     {
-        $default = get_option('key_secret_field');
+        $default = esc_attr(get_option('key_secret_field'));
 
         $keySecret = <<<EOT
-<input type="text" name="key_secret_field" id="key_secret" size="35" value="{$default}" /><br>
+<input type="password" name="key_secret_field" id="key_secret" size="35" value="{$default}" /><br>
 <label for ="key_id">The key Id and key secret can be generated from "API Keys" section of Razorpay Dashboard. Use test or live for test or live mode.</label>
 EOT;
 
