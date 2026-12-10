@@ -18,7 +18,7 @@ class RZP_View_Button_Visual_Composer_Templates
         {
             wp_die("This page consist some request parameters to view response");
         }
-        $pagenum = sanitize_text_field($_REQUEST['paged']);
+        $pagenum = isset($_REQUEST['paged']) ? absint($_REQUEST['paged']) : 1;
         $type = sanitize_text_field($_REQUEST['type']);
         if($type === 'payment')
         {
