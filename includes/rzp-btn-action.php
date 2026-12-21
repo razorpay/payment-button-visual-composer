@@ -21,15 +21,51 @@ class RZP_Button_Action_Visual_Composer
     **/
     function process()
     {
-        $btn_id = sanitize_text_field($_POST['btn_id']);
-        $action = sanitize_text_field($_POST['btn_action']);
-        $paged = sanitize_text_field($_POST['paged']);
-        $type = sanitize_text_field($_POST['type']);
-        $page_url = admin_url('admin.php?page=rzp_button_view_visual_composer&btn=' . $btn_id . '&type=' . $type . '&paged=' . $paged);
+        // admin_post_* fires for any logged-in user, so enforce the same
+        // capability that gates the plugin's admin pages.
+        if (!current_user_can('administrator'))
+        {
+            wp_die('You do not have sufficient permissions to perform this action.', 403);
+        }
+
+        check_admin_referer('rzp_btn_visual_composer_action');
+
+        $btn_id = isset($_POST['btn_id']) ? sanitize_text_field(wp_unslash($_POST['btn_id'])) : '';
+        $action = isset($_POST['btn_action']) ? sanitize_text_field(wp_unslash($_POST['btn_action'])) : '';
+        $type = (isset($_POST['type']) and $_POST['type'] === 'subscription') ? 'subscription' : 'payment';
+        $paged = isset($_POST['paged']) ? absint($_POST['paged']) : 1;
+
+        // The id is placed in the API request path: accept only id characters,
+        // never path separators, traversal sequences, '#', '?' or '%'.
+        if (preg_match('/^[A-Za-z0-9_]+$/', $btn_id) !== 1)
+        {
+            wp_die('Invalid button id.', 400);
+        }
+
+        $page_url = add_query_arg(
+            array(
+                'page'  => 'rzp_button_view_visual_composer',
+                'btn'   => $btn_id,
+                'type'  => $type,
+                'paged' => $paged,
+            ),
+            admin_url('admin.php')
+        );
 
         try
         {
-            $this->api->paymentPage->$action($btn_id);
+            if ($action === 'activate')
+            {
+                $this->api->paymentPage->activate($btn_id);
+            }
+            elseif ($action === 'deactivate')
+            {
+                $this->api->paymentPage->deactivate($btn_id);
+            }
+            else
+            {
+                wp_die('Invalid action.', 400);
+            }
         }
         catch (Exception $e)
         {
@@ -41,6 +77,7 @@ class RZP_Button_Action_Visual_Composer
                 400
             );
         }
-        wp_redirect($page_url);
+        wp_safe_redirect($page_url);
+        exit;
     }
 }
