@@ -11,7 +11,6 @@ class RZP_Payment_Button_Visual_Composer_Setting
 
         // initializing our object with all the setting variables
         $this->keyID = get_option('key_id_field');
-        $this->keySecret = get_option('key_secret_field');
 
         $this->template = new RZP_Payment_Button_Visual_Composer_Templates;
     }

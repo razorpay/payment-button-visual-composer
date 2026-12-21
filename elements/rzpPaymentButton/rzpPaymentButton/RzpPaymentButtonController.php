@@ -22,6 +22,12 @@ class RzpPaymentButtonController extends Container implements Module
     use EventsFilters;
     use WpFiltersActions;
 
+    /**
+     * Name of the editor variable that carries the button dropdown options
+     * (referenced as "global" in this element's settings.json).
+     */
+    const EDITOR_VARIABLE = 'rzpPaymentBtn';
+
     public function __construct()
     {
         if (!defined('VCV_PAYMENT_BUTTON'))
@@ -37,6 +43,28 @@ class RzpPaymentButtonController extends Container implements Module
      */
     protected function getVariables($variables)
     {
+        // The editor is open to anyone who can edit posts, but the button
+        // inventory is merchant data that the admin pages restrict to
+        // administrators. Apply the same restriction here.
+        $capability = apply_filters('rzp_vc_button_list_capability', 'manage_options');
+
+        if (!is_string($capability) or $capability === '')
+        {
+            $capability = 'manage_options';
+        }
+
+        if (!current_user_can($capability))
+        {
+            $variables[] = [
+                'key' => self::EDITOR_VARIABLE,
+                'value' => [
+                    ['label' => __('You do not have permission to list Razorpay buttons', 'razorpay'), 'value' => 0],
+                ],
+            ];
+
+            return $variables;
+        }
+
         $buttonsData = $this->get_payment_buttons();
         $buttons = [];
         $buttons[] = ['label' => __('Select payment button', 'razorpay'), 'value' => 0];
@@ -57,7 +85,7 @@ class RzpPaymentButtonController extends Container implements Module
             ];
         }
         $variables[] = [
-            'key' => 'rzpPaymentBtn',
+            'key' => self::EDITOR_VARIABLE,
             'value' => $buttons,
         ];
 
@@ -86,7 +114,7 @@ class RzpPaymentButtonController extends Container implements Module
             $message = $e->getMessage();
 
             wp_die('<div class="error notice">
-                <p>RAZORPAY ERROR: Payment button fetch failed with the following message: '.$message.'</p>
+                <p>RAZORPAY ERROR: Payment button fetch failed with the following message: '.esc_html($message).'</p>
              </div>');
         }
     }

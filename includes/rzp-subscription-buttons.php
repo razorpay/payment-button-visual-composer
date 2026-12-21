@@ -70,9 +70,9 @@ class RZP_Subscription_Buttons_Visual_Composer extends WP_List_Table
             case 'total_sales':
             case 'created_at':
             case 'status':
-                return $item[ $column_name ];
+                return esc_html($item[ $column_name ]);
             default:
-                return print_r($item, true) ; //Show the whole array for troubleshooting purposes
+                return esc_html(print_r($item, true)); //Show the whole array for troubleshooting purposes
         }
     }       
         
@@ -144,11 +144,21 @@ class RZP_Subscription_Buttons_Visual_Composer extends WP_List_Table
     function column_title($item) 
     {
         $paged = isset($_REQUEST['paged']) ? absint($_REQUEST['paged']) : 1;
+        // Button data comes from the Razorpay API: never trust it as markup.
+        $view_url = add_query_arg(
+            array(
+                'page'  => 'rzp_button_view_visual_composer',
+                'btn'   => rawurlencode(is_scalar($item['id']) ? (string) $item['id'] : ''),
+                'type'  => 'subscription',
+                'paged' => $paged,
+            ),
+            admin_url('admin.php')
+        );
         $actions = array(
-            'view'      => sprintf('<a href="?page=%s&btn=%s&type=%s&paged=%s">View</a>','rzp_button_view_visual_composer', $item['id'],'subscription',$paged),
+            'view'      => sprintf('<a href="%s">View</a>', esc_url($view_url)),
         );
 
-        return sprintf('%1$s %2$s', $item['title'], $this->row_actions($actions, $always_visible = true));
+        return sprintf('%1$s %2$s', esc_html($item['title']), $this->row_actions($actions, $always_visible = true));
     }
 
     /**
@@ -224,7 +234,7 @@ class RZP_Subscription_Buttons_Visual_Composer extends WP_List_Table
             $message = $e->getMessage();
 
             wp_die('<div class="error notice">
-                    <p>RAZORPAY ERROR: Payment button fetch failed with the following message: '.$message.'</p>
+                    <p>RAZORPAY ERROR: Payment button fetch failed with the following message: '.esc_html($message).'</p>
                  </div>'); 
         }
         if ($buttons) 

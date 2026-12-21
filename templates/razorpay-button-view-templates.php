@@ -14,12 +14,21 @@ class RZP_View_Button_Visual_Composer_Templates
     **/
     function razorpay_view_button()
     {
-        if(empty(sanitize_text_field($_REQUEST['btn'])) or null === (sanitize_text_field($_REQUEST['btn'])))
+        $btn_id = isset($_REQUEST['btn']) ? sanitize_text_field(wp_unslash($_REQUEST['btn'])) : '';
+
+        if($btn_id === '')
         {
             wp_die("This page consist some request parameters to view response");
         }
+
+        // The id is placed in the API request path: accept only id characters.
+        if(preg_match('/^[A-Za-z0-9_]+$/', $btn_id) !== 1)
+        {
+            wp_die('Invalid button id.', 400);
+        }
+
         $pagenum = isset($_REQUEST['paged']) ? absint($_REQUEST['paged']) : 1;
-        $type = sanitize_text_field($_REQUEST['type']);
+        $type = $this->get_button_type();
         if($type === 'payment')
         {
             $previous_page_url = admin_url('admin.php?page=razorpay_payment_button_visual_composer&paged='.$pagenum);
@@ -28,48 +37,48 @@ class RZP_View_Button_Visual_Composer_Templates
         {
             $previous_page_url = admin_url('admin.php?page=razorpay_subscription_button_visual_composer&paged='.$pagenum);
         }
-        $button_detail = $this->fetch_button_detail(sanitize_text_field($_REQUEST['btn']));
+        $button_detail = $this->fetch_button_detail($btn_id);
 
         $show = "jQuery('.overlay').show()";
         $hide = "jQuery('.overlay').hide()";
         echo '<div class="wrap">
             <div class="content-header">
-                <a href="'.$previous_page_url.'">
+                <a href="'.esc_url($previous_page_url).'">
                     <span class="dashicons rzp-dashicons dashicons-arrow-left-alt"></span> Button List
                 </a>
-                <span class="dashicons rzp-dashicons dashicons-arrow-right-alt2"></span>'.$button_detail['title'].'
+                <span class="dashicons rzp-dashicons dashicons-arrow-right-alt2"></span>'.esc_html($button_detail['title']).'
             </div>
             <div class="container rzp-container">
                 <div class="row panel-heading">
-                    <div class="text">'.$button_detail['title'].'</div>
+                    <div class="text">'.esc_html($button_detail['title']).'</div>
                 </div>
                 <div class="row panel-body">
                     <div class="col-md-5 panel-body-left">
                         <div class="row">
                             <div class="col-sm-4 panel-label">Button ID</div>
-                            <div class="col-sm-8 panel-value">'.$button_detail["id"].'</div>
+                            <div class="col-sm-8 panel-value">'.esc_html($button_detail["id"]).'</div>
                         </div>
                         <div class="row">
                             <div class="col-sm-4 panel-label">Button Status</div>
                             <div class="col-sm-8 panel-value">
-                                <span class="status-label">'.$button_detail['status'].'</span>
-                                <button onclick="'.$show.'" class="status-button">'.$button_detail['btn_pointer_status'].'</button>
+                                <span class="status-label">'.esc_html($button_detail['status']).'</span>
+                                <button onclick="'.$show.'" class="status-button">'.esc_html($button_detail['btn_pointer_status']).'</button>
                             </div>
                         </div>
                         <div class="row">
                             <div class="col-sm-4 panel-label">Total Quantity Sold</div>
-                            <div class="col-sm-8 panel-value">'.$button_detail['total_item_sold'].'</div>
+                            <div class="col-sm-8 panel-value">'.esc_html($button_detail['total_item_sold']).'</div>
                         </div>';
                         if($type === 'payment')
                         {
                             echo '<div class="row">
                                     <div class="col-sm-4 panel-label">Total revenue</div>
-                                    <div class="col-sm-8 panel-value"><span class="rzp-currency">₹ </span>' . $button_detail['total_revenue'] . '</div>
+                                    <div class="col-sm-8 panel-value"><span class="rzp-currency">₹ </span>' . esc_html($button_detail['total_revenue']) . '</div>
                                 </div>';
                         }
                         echo '<div class="row">
                             <div class="col-sm-4 panel-label">Created on</div>
-                            <div class="col-sm-8 panel-value">'.$button_detail['created_at'].'</div>
+                            <div class="col-sm-8 panel-value">'.esc_html($button_detail['created_at']).'</div>
                         </div>
                     </div>';
                     if($type === 'subscription')
@@ -89,18 +98,18 @@ class RZP_View_Button_Visual_Composer_Templates
   <form class="modal-content" action="'.esc_url(admin_url('admin-post.php')).'" method="POST">
     <div class="container">
         <div class="modal-header">
-            <h3 class="modal-title">'.$button_detail["modal_title_content"].'</h3>
+            <h3 class="modal-title">'.esc_html($button_detail["modal_title_content"]).'</h3>
         </div>  
         <div class="modal-body">
             <div class="text-semi-muted">
-                <p>'.$button_detail["modal_body_content"].'</p>
+                <p>'.esc_html($button_detail["modal_body_content"]).'</p>
             </div>
             <div class="Modal__actions">
                 <button type="button" onclick="'.$hide.'" class="btn btn-default">No, don`t!</button>
-                <button type="submit" onclick="'.$hide.'" name="btn_action" value="'.$button_detail['btn_pointer_status'].'" class="btn btn-primary">Yes, '.$button_detail['btn_pointer_status'].'</button>
-                <input type="hidden" name="btn_id" value="'.$button_detail['id'].'">
-                <input type="hidden" name="type" value="'.$type.'">
-                <input type="hidden" name="paged" value="'.$pagenum.'">
+                <button type="submit" onclick="'.$hide.'" name="btn_action" value="'.esc_attr($button_detail['btn_pointer_status']).'" class="btn btn-primary">Yes, '.esc_html($button_detail['btn_pointer_status']).'</button>
+                <input type="hidden" name="btn_id" value="'.esc_attr($button_detail['id']).'">
+                <input type="hidden" name="type" value="'.esc_attr($type).'">
+                <input type="hidden" name="paged" value="'.esc_attr($pagenum).'">
                 <input type="hidden" name="action" value="rzp_btn_visual_composer_action">
                 ' . wp_nonce_field('rzp_btn_visual_composer_action', '_wpnonce', true, false) . '
             </div>
@@ -122,6 +131,21 @@ echo $modal;
     }
 
     /**
+     * Button type from the request, restricted to the two known values so it
+     * can never carry markup into the page.
+     *
+     * @return string
+     */
+    protected function get_button_type()
+    {
+        return (isset($_REQUEST['type']) and $_REQUEST['type'] === 'subscription') ? 'subscription' : 'payment';
+    }
+
+    /**
+     * Returns display-ready button details. 'html_content_item' is markup
+     * built here with every API value escaped; all other values are raw and
+     * must be escaped by the caller.
+     *
      * @param $btn_id
      * @return array
      * @throws Exception
@@ -153,7 +177,7 @@ echo $modal;
         $total_item_sold = 0;
         $total_revenue = 0;
         $html_content_item = '';
-        $type = sanitize_text_field($_REQUEST['type']);
+        $type = $this->get_button_type();
 
         foreach ((array) $button_detail['payment_page_items'] as $payment_item) 
         {
@@ -169,7 +193,7 @@ echo $modal;
 
                 $content = '<div class="button-items-detail">
                             <div class="row">
-                                <div class="col-sm-3">'.$payment_item['item']['name'].'</div>
+                                <div class="col-sm-3">'.esc_html($payment_item['item']['name']).'</div>
                                 <div class="col-sm-3">Plan Amount</div>
                                 <div class="col-sm-3">Billing Frequency</div>
                                 <div class="col-sm-3">Billing Cycles</div>
@@ -177,15 +201,15 @@ echo $modal;
                             <div class="row">
                                 <div class="col-sm-3"></div>
                                 <div class="col-sm-3"><span class="rzp-currency">₹ </span>'.(int) round($payment_item['item']['amount'] / 100).'</div>
-                                <div class="col-sm-3">Every '.$interval.' '.$period.'</div>
-                                <div class="col-sm-3">'.$payment_item['product_config']['subscription_details']['total_count'].'</div>                            </div>
+                                <div class="col-sm-3">Every '.esc_html($interval).' '.esc_html($period).'</div>
+                                <div class="col-sm-3">'.esc_html($payment_item['product_config']['subscription_details']['total_count']).'</div>                            </div>
                         </div>';
             }
             else
             {
                 $content = '<div class="button-items-detail">
                             <div class="row">
-                                <div class="col-sm-3">' . ucfirst($payment_item['item']['name']) . '</div>
+                                <div class="col-sm-3">' . esc_html(ucfirst($payment_item['item']['name'])) . '</div>
                                 <div class="col-sm-3">Revenue</div>
                                 <div class="col-sm-3">Price</div>
                                 <div class="col-sm-3">Unit Sold</div>
@@ -194,7 +218,7 @@ echo $modal;
                                 <div class="col-sm-3"></div>
                                 <div class="col-sm-3"><span class="rzp-currency">₹ </span>' . (int)round($payment_item['total_amount_paid'] / 100) . '</div>
                                 <div class="col-sm-3"><span class="rzp-currency">₹ </span>' . (int)round($payment_item['item']['amount'] / 100) . '</div>
-                                <div class="col-sm-3">' . $payment_item['quantity_sold'] . '</div>
+                                <div class="col-sm-3">' . esc_html($payment_item['quantity_sold']) . '</div>
                             </div>
                         </div>';
             }
