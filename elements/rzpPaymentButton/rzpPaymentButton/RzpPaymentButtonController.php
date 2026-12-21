@@ -22,6 +22,12 @@ class RzpPaymentButtonController extends Container implements Module
     use EventsFilters;
     use WpFiltersActions;
 
+    /**
+     * Name of the editor variable that carries the button dropdown options
+     * (referenced as "global" in this element's settings.json).
+     */
+    const EDITOR_VARIABLE = 'rzpPaymentBtn';
+
     public function __construct()
     {
         if (!defined('VCV_PAYMENT_BUTTON'))
@@ -37,6 +43,21 @@ class RzpPaymentButtonController extends Container implements Module
      */
     protected function getVariables($variables)
     {
+        // The editor is open to anyone who can edit posts, but the button
+        // inventory is merchant data: only hand it to users who hold the
+        // plugin capability (see rzp_vc_current_user_can_list_buttons()).
+        if (!\rzp_vc_current_user_can_list_buttons())
+        {
+            $variables[] = [
+                'key' => self::EDITOR_VARIABLE,
+                'value' => [
+                    ['label' => __('You do not have permission to list Razorpay buttons', 'razorpay'), 'value' => 0],
+                ],
+            ];
+
+            return $variables;
+        }
+
         $buttonsData = $this->get_payment_buttons();
         $buttons = [];
         $buttons[] = ['label' => __('Select payment button', 'razorpay'), 'value' => 0];
@@ -57,7 +78,7 @@ class RzpPaymentButtonController extends Container implements Module
             ];
         }
         $variables[] = [
-            'key' => 'rzpPaymentBtn',
+            'key' => self::EDITOR_VARIABLE,
             'value' => $buttons,
         ];
 
@@ -86,7 +107,7 @@ class RzpPaymentButtonController extends Container implements Module
             $message = $e->getMessage();
 
             wp_die('<div class="error notice">
-                <p>RAZORPAY ERROR: Payment button fetch failed with the following message: '.$message.'</p>
+                <p>RAZORPAY ERROR: Payment button fetch failed with the following message: '.esc_html($message).'</p>
              </div>');
         }
     }
