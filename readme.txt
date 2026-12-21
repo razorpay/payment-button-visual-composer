@@ -2,7 +2,7 @@
 Contributors: razorpay
 Tags: Payment gateway, Donate button, UPI/credit/debit card, Payment plugin, Payment Button, Subscription Button, India, e-commerce, education.
 Tested up to: 6.7
-Stable tag: 1.0.4
+Stable tag: 1.0.5
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -91,6 +91,13 @@ Connect your WordPress website with your Razorpay account and you're all ready t
 
 
 == Changelog ==
+
+= 1.0.5 =
+* Security: Button activate/deactivate requests now require the `manage_options` capability, a valid nonce and a well-formed button id.
+* Security: Escaped all Razorpay button data, request parameters and API error messages shown on the button list and button detail admin pages.
+* Security: The Key Secret is no longer printed on the settings page. Leave the field blank to keep the saved secret, or tick "Remove the saved secret" to clear it.
+* Security: The Razorpay button list in the Visual Composer editor is now only loaded for users who can manage options. Use the `rzp_vc_button_list_capability` filter to change this.
+* Plugin admin pages now require the `manage_options` capability.
 
 = 1.0.4 =
 * Security: Hardened the payment and subscription button admin pages against reflected XSS by sanitising the pagination parameter and escaping the view-filter links.
