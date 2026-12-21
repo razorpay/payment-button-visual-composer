@@ -37,7 +37,7 @@ class RZP_View_Button_Visual_Composer_Templates
         {
             $previous_page_url = admin_url('admin.php?page=razorpay_subscription_button_visual_composer&paged='.$pagenum);
         }
-        $button_detail = $this->fetch_button_detail($btn_id);
+        $button_detail = $this->fetch_button_detail($btn_id, $type);
 
         $show = "jQuery('.overlay').show()";
         $hide = "jQuery('.overlay').hide()";
@@ -142,16 +142,36 @@ echo $modal;
     }
 
     /**
+     * Turns a plan's interval and period ("2", "monthly") into "Every 2 Months".
+     *
+     * @param mixed $interval
+     * @param mixed $period
+     * @return string
+     */
+    protected function format_billing_frequency($interval, $period)
+    {
+        $units = array('daily' => 'Day', 'weekly' => 'Week', 'monthly' => 'Month', 'quarterly' => 'Quarter', 'yearly' => 'Year');
+        $period = is_string($period) ? $period : '';
+        $unit = isset($units[$period]) ? $units[$period] : ucfirst(rtrim($period, 'ly'));
+        $interval = is_numeric($interval) ? (int) $interval : 1;
+
+        return ($interval > 1) ? 'Every '.$interval.' '.$unit.'s' : 'Every '.$unit;
+    }
+
+    /**
      * Returns display-ready button details. 'html_content_item' is markup
      * built here with every API value escaped; all other values are raw and
      * must be escaped by the caller.
      *
      * @param $btn_id
+     * @param string $type 'payment' or 'subscription'
      * @return array
      * @throws Exception
      */
-    public function fetch_button_detail($btn_id) 
+    public function fetch_button_detail($btn_id, $type = 'payment')
     {
+        $type = ($type === 'subscription') ? 'subscription' : 'payment';
+
         try
         {
             $button_detail = $this->api->paymentPage->fetch($btn_id);
@@ -177,7 +197,6 @@ echo $modal;
         $total_item_sold = 0;
         $total_revenue = 0;
         $html_content_item = '';
-        $type = $this->get_button_type();
 
         foreach ((array) $button_detail['payment_page_items'] as $payment_item) 
         {
@@ -186,10 +205,10 @@ echo $modal;
 
             if($type === 'subscription')
             {
-                $interval = $payment_item['product_config']['plan_details']['interval'];
-                $period = $payment_item['product_config']['plan_details']['period'];
-                $interval = ($interval == 1)? '': $interval;
-                $period = ($interval > 1)? ucfirst(rtrim($period, "ly").'s'): ucfirst(rtrim($period, "ly"));
+                $frequency = $this->format_billing_frequency(
+                    $payment_item['product_config']['plan_details']['interval'],
+                    $payment_item['product_config']['plan_details']['period']
+                );
 
                 $content = '<div class="button-items-detail">
                             <div class="row">
@@ -201,7 +220,7 @@ echo $modal;
                             <div class="row">
                                 <div class="col-sm-3"></div>
                                 <div class="col-sm-3"><span class="rzp-currency">₹ </span>'.(int) round($payment_item['item']['amount'] / 100).'</div>
-                                <div class="col-sm-3">Every '.esc_html($interval).' '.esc_html($period).'</div>
+                                <div class="col-sm-3">'.esc_html($frequency).'</div>
                                 <div class="col-sm-3">'.esc_html($payment_item['product_config']['subscription_details']['total_count']).'</div>                            </div>
                         </div>';
             }

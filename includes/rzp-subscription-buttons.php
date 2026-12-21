@@ -72,7 +72,7 @@ class RZP_Subscription_Buttons_Visual_Composer extends WP_List_Table
             case 'status':
                 return esc_html($item[ $column_name ]);
             default:
-                return esc_html(print_r($item, true)); //Show the whole array for troubleshooting purposes
+                return '';
         }
     }       
         

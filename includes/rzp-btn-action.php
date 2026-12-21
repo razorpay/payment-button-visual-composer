@@ -23,7 +23,7 @@ class RZP_Button_Action_Visual_Composer
     {
         // admin_post_* fires for any logged-in user, so enforce the same
         // capability that gates the plugin's admin pages.
-        if (!current_user_can('administrator'))
+        if (!current_user_can(RZP_VC_CAPABILITY))
         {
             wp_die('You do not have sufficient permissions to perform this action.', 403);
         }

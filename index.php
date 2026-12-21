@@ -25,6 +25,32 @@ require_once __DIR__.'/includes/rzp-btn-action.php';
 use Razorpay\Api\Api;
 use Razorpay\Api\Errors;
 
+// The one capability that gates everything in this plugin: the admin pages,
+// the activate/deactivate action and the button list in the editor.
+if (!defined('RZP_VC_CAPABILITY'))
+{
+    define('RZP_VC_CAPABILITY', 'manage_options');
+}
+
+/**
+ * Whether the current user may see the merchant's Razorpay button list in the
+ * Visual Composer editor. Defaults to the plugin capability; a site can lower
+ * it for the editor only through the rzp_vc_button_list_capability filter.
+ *
+ * @return bool
+ */
+function rzp_vc_current_user_can_list_buttons()
+{
+    $capability = apply_filters('rzp_vc_button_list_capability', RZP_VC_CAPABILITY);
+
+    if (!is_string($capability) or $capability === '')
+    {
+        $capability = RZP_VC_CAPABILITY;
+    }
+
+    return current_user_can($capability);
+}
+
 add_action('admin_enqueue_scripts', 'bootstrap_scripts_enqueue_visual_composer', 0);
 add_action('admin_post_rzp_btn_visual_composer_action', 'razorpay_payment_button_visual_composer_action', 0);
 
@@ -84,22 +110,22 @@ if (!class_exists('RZP_VC_Payment_Button_Loader'))
         {
             /* add pages & menu items */
             add_menu_page(esc_attr__('Razorpay Payment Button', 'textdomain'), esc_html__('Razorpay Buttons for Visual Composer', 'textdomain'),
-                'administrator','razorpay_payment_button_visual_composer',array($this, 'rzp_payment_buttons_page'), '', 10);
+                RZP_VC_CAPABILITY,'razorpay_payment_button_visual_composer',array($this, 'rzp_payment_buttons_page'), '', 10);
 
             add_submenu_page(esc_attr__('razorpay_payment_button_visual_composer', 'textdomain'), esc_html__('Payment Buttons', 'textdomain'),
-                'Payment Buttons', 'administrator','razorpay_payment_button_visual_composer', array($this, 'rzp_payment_buttons_page'),0);
+                'Payment Buttons', RZP_VC_CAPABILITY,'razorpay_payment_button_visual_composer', array($this, 'rzp_payment_buttons_page'),0);
 
             add_submenu_page(esc_attr__('razorpay_payment_button_visual_composer', 'textdomain'), esc_html__('Razorpay Settings', 'textdomain'),
-                'Settings', 'administrator','razorpay_visual_composer_settings', array($this, 'razorpay_visual_composer_settings'));
+                'Settings', RZP_VC_CAPABILITY,'razorpay_visual_composer_settings', array($this, 'razorpay_visual_composer_settings'));
 
             add_submenu_page(esc_attr__('', 'textdomain'), esc_html__('Razorpay Buttons for Visual Composer', 'textdomain'),
-                'Payment Buttons', 'administrator','rzp_button_view_visual_composer', array($this, 'rzp_button_view_visual_composer'));
+                'Payment Buttons', RZP_VC_CAPABILITY,'rzp_button_view_visual_composer', array($this, 'rzp_button_view_visual_composer'));
 
             add_submenu_page(esc_attr__('razorpay_payment_button_visual_composer', 'textdomain'), esc_html__('Razorpay Subscription Buttons', 'textdomain'),
-                'Subscription Buttons', 'administrator','razorpay_subscription_button_visual_composer', array($this, 'rzp_subscription_buttons_page'),1);
+                'Subscription Buttons', RZP_VC_CAPABILITY,'razorpay_subscription_button_visual_composer', array($this, 'rzp_subscription_buttons_page'),1);
 
             add_submenu_page(esc_attr__('', 'textdomain'), esc_html__('Razorpay Subscription Button', 'textdomain'),
-                'Subscription Buttons', 'administrator','rzp_button_view_visual_composer',array($this, 'rzp_button_view_visual_composer'));
+                'Subscription Buttons', RZP_VC_CAPABILITY,'rzp_button_view_visual_composer',array($this, 'rzp_button_view_visual_composer'));
         }
 
         /**

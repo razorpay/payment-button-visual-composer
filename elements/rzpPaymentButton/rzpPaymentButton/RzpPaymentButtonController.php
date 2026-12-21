@@ -44,16 +44,9 @@ class RzpPaymentButtonController extends Container implements Module
     protected function getVariables($variables)
     {
         // The editor is open to anyone who can edit posts, but the button
-        // inventory is merchant data that the admin pages restrict to
-        // administrators. Apply the same restriction here.
-        $capability = apply_filters('rzp_vc_button_list_capability', 'manage_options');
-
-        if (!is_string($capability) or $capability === '')
-        {
-            $capability = 'manage_options';
-        }
-
-        if (!current_user_can($capability))
+        // inventory is merchant data: only hand it to users who hold the
+        // plugin capability (see rzp_vc_current_user_can_list_buttons()).
+        if (!\rzp_vc_current_user_can_list_buttons())
         {
             $variables[] = [
                 'key' => self::EDITOR_VARIABLE,
