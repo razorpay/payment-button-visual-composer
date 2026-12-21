@@ -102,6 +102,7 @@ class RZP_View_Button_Visual_Composer_Templates
                 <input type="hidden" name="type" value="'.$type.'">
                 <input type="hidden" name="paged" value="'.$pagenum.'">
                 <input type="hidden" name="action" value="rzp_btn_visual_composer_action">
+                ' . wp_nonce_field('rzp_btn_visual_composer_action', '_wpnonce', true, false) . '
             </div>
         </div>
     </div>
